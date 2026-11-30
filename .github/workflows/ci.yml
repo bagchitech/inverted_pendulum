@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:            # every push, any branch
+  pull_request:
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: firmware
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v5
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi cmake cppcheck
+
+      - name: Configure
+        run: cmake -DCMAKE_TOOLCHAIN_FILE=cubeide-gcc.cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Static analysis (cppcheck)
+        if: ${{ !cancelled() }}        # run even if the build failed, so you see both results
+        run: |
+          # Tell cppcheck which macros arm-none-eabi-gcc defines, so it can read the CMSIS headers
+          arm-none-eabi-gcc -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -dM -E - < /dev/null > "$RUNNER_TEMP/gcc_defines.h"
+          cppcheck \
+            --include="$RUNNER_TEMP/gcc_defines.h" \
+            -DSTM32H753xx \
+            -IDrivers/CMSIS/Include \
+            -IDrivers/CMSIS/Device/ST/STM32H7xx/Include \
+            --std=c11 \
+            --enable=warning,style,performance,portability \
+            --inline-suppr \
+            --suppress=missingIncludeSystem \
+            --suppress='*:*Drivers/*' \
+            --error-exitcode=1 \
+            --quiet \
+            Sources/
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v7
+        with:
+          name: firmware
+          path: |
+            firmware/build/firmware.elf
+            firmware/build/*.map
