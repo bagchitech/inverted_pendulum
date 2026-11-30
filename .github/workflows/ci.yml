@@ -1,7 +1,7 @@
 name: CI
 
 on:
-  push:            # every push, any branch
+  push:
   pull_request:
 
 jobs:
@@ -27,9 +27,8 @@ jobs:
         run: cmake --build build
 
       - name: Static analysis (cppcheck)
-        if: ${{ !cancelled() }}        # run even if the build failed, so you see both results
+        if: ${{ !cancelled() }}
         run: |
-          # Tell cppcheck which macros arm-none-eabi-gcc defines, so it can read the CMSIS headers
           arm-none-eabi-gcc -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard -dM -E - < /dev/null > "$RUNNER_TEMP/gcc_defines.h"
           cppcheck \
             --include="$RUNNER_TEMP/gcc_defines.h" \
@@ -43,7 +42,7 @@ jobs:
             --suppress='*:*Drivers/*' \
             --error-exitcode=1 \
             --quiet \
-  	    -iSources/syscalls.c \
+            -iSources/syscalls.c \
             -iSources/sysmem.c \
             Sources/
 
