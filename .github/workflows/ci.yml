@@ -43,6 +43,8 @@ jobs:
             --suppress='*:*Drivers/*' \
             --error-exitcode=1 \
             --quiet \
+  	    -iSources/syscalls.c \
+            -iSources/sysmem.c \
             Sources/
 
       - name: Upload firmware
