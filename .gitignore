@@ -1,0 +1,12 @@
+# CubeIDE workspace files 
+.metadata/
+RemoteSystemsTempFiles/
+
+# Build output
+firmware/build/
+firmware/Debug/
+firmware/Release/
+
+# OS junk
+Thumbs.db
+.DS_Store
