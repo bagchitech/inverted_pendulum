@@ -26,8 +26,12 @@ void SysTick_Handler(void) { ms_ticks++; }
 
 static void delay_ms(uint32_t ms)
 {
-	uint32_t start = ms_ticks;
-	while ((ms_ticks - start) < ms) { }
+    uint32_t start = ms_ticks;
+    uint32_t now;
+
+    do {
+        now = ms_ticks;
+    } while ((now - start) < ms);
 }
 
 int main(void)
