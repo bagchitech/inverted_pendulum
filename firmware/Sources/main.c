@@ -17,13 +17,84 @@
  */
 
 #include <stdint.h>
+#include "stm32h7xx.h"
+#include "pin.h"
 
-#if !defined(__SOFT_FP__) && defined(__ARM_FP)
-  #warning "FPU is not initialized, but the project is compiling for an FPU. Please initialize the FPU before use."
-#endif
+static volatile uint32_t ms_ticks;
+
+void SysTick_Handler(void) { ms_ticks++; }
+
+static void delay_ms(uint32_t ms)
+{
+	uint32_t start = ms_ticks;
+	while ((ms_ticks - start) < ms) { }
+}
 
 int main(void)
 {
-    /* Loop forever */
-	for(;;);
+	/* Enable the FPU (CP10/CP11 full access). The empty template doesn't do this. */
+	SCB->CPACR |= (0xFUL << 20);
+	__DSB(); __ISB();
+	/* PB0, PB14, PE1*/
+	pin_t led1 = {
+			.pin = 0,
+			.port = GPIOB,
+			.cfg.mode          = MODE_OUT,
+			.cfg.otype         = PUSH_PULL,
+			.cfg.pull          = PULL_NO,
+			.cfg.initial_level = false,
+	};
+
+	pin_t led2 = {
+			.pin = 14,
+			.port = GPIOB,
+			.cfg.mode          = MODE_OUT,
+			.cfg.otype         = PUSH_PULL,
+			.cfg.pull          = PULL_NO,
+			.cfg.initial_level = false,
+	};
+
+
+	pin_t led3 = {
+			.pin = 1,
+			.port = GPIOE,
+			.cfg.mode          = MODE_OUT,
+			.cfg.otype         = PUSH_PULL,
+			.cfg.pull          = PULL_NO,
+			.cfg.initial_level = false,
+
+	};
+
+
+
+	/* Clock GPIOB and GPIOE */
+	enable_port_clock(led1);
+	enable_port_clock(led3);
+	//RCC->AHB4ENR |= RCC_AHB4ENR_GPIOBEN | RCC_AHB4ENR_GPIOEEN;
+	//(void)RCC->AHB4ENR;                       /* short delay after clock enable */
+
+	/* PB0, PB14, PE1 -> output (MODER = 01). H7 pins reset to analog (11). */
+	pin_init(led1);
+	pin_init(led2);
+	pin_init(led3);
+
+	//GPIOB->MODER &= ~(GPIO_MODER_MODE0 | GPIO_MODER_MODE14);
+	//GPIOB->MODER |=  (GPIO_MODER_MODE0_0 | GPIO_MODER_MODE14_0);
+	//GPIOE->MODER &= ~GPIO_MODER_MODE1;
+	//GPIOE->MODER |=  GPIO_MODER_MODE1_0;
+
+	/* 1 ms tick; the core runs on 64 MHz HSI after reset */
+	SysTick_Config(64000000UL / 1000UL);
+
+	while (1) {
+		//GPIOB->ODR ^= GPIO_ODR_OD0;
+		test_pin_toggle(led1);
+		delay_ms(400);
+		test_pin_toggle(led2);
+	//	GPIOE->ODR ^= GPIO_ODR_OD1;
+		delay_ms(400);
+		test_pin_toggle(led3);
+	//	GPIOB->ODR ^= GPIO_ODR_OD14;
+		delay_ms(400);
+	}
 }
