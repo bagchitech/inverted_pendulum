@@ -19,6 +19,7 @@
 #include <stdint.h>
 #include "stm32h7xx.h"
 #include "pin.h"
+#include "uart.h"
 
 static volatile uint32_t ms_ticks;
 
@@ -26,12 +27,12 @@ void SysTick_Handler(void) { ms_ticks++; }
 
 static void delay_ms(uint32_t ms)
 {
-    uint32_t start = ms_ticks;
-    uint32_t now;
+	uint32_t start = ms_ticks;
+	uint32_t now;
 
-    do {
-        now = ms_ticks;
-    } while ((now - start) < ms);
+	do {
+		now = ms_ticks;
+	} while ((now - start) < ms);
 }
 
 int main(void)
@@ -69,11 +70,31 @@ int main(void)
 
 	};
 
+	usart_pin tx_pin = {
+			.pin_usart = {
+					.pin = 8,
+					.port = GPIOD,
+					.cfg = { .mode = MODE_AF, .af = 7 },
+			},
+			.num = USART3_num,
+	};
+
+	usart_pin rx_pin = {
+			.pin_usart = {
+					.pin = 9,
+					.port = GPIOD,
+					.cfg = { .mode = MODE_AF, .af = 7, .pull = PULL_UP },
+			},
+			.num = USART3_num,
+	};
 
 
 	/* Clock GPIOB and GPIOE */
 	enable_port_clock(led1);
 	enable_port_clock(led3);
+	enable_uart_clock(tx_pin);              /* USART clock */
+	enable_port_clock(rx_pin.pin_usart);    /* GPIO port clock (GPIOD) */
+
 	//RCC->AHB4ENR |= RCC_AHB4ENR_GPIOBEN | RCC_AHB4ENR_GPIOEEN;
 	//(void)RCC->AHB4ENR;                       /* short delay after clock enable */
 
@@ -87,18 +108,25 @@ int main(void)
 	//GPIOE->MODER &= ~GPIO_MODER_MODE1;
 	//GPIOE->MODER |=  GPIO_MODER_MODE1_0;
 
+	usart_pin_init(tx_pin);
+		usart_pin_init(rx_pin);
+		usart_config(USART3_num, 115200);
+
 	/* 1 ms tick; the core runs on 64 MHz HSI after reset */
 	SysTick_Config(64000000UL / 1000UL);
+	usart_send_string(USART3_num, "Hello World\r\n");
 
 	while (1) {
 		//GPIOB->ODR ^= GPIO_ODR_OD0;
 		test_pin_toggle(led1);
-		delay_ms(400);
+		delay_ms(600);
 		test_pin_toggle(led2);
-	//	GPIOE->ODR ^= GPIO_ODR_OD1;
-		delay_ms(400);
+		//	GPIOE->ODR ^= GPIO_ODR_OD1;
+		delay_ms(600);
 		test_pin_toggle(led3);
-	//	GPIOB->ODR ^= GPIO_ODR_OD14;
-		delay_ms(400);
+		//	GPIOB->ODR ^= GPIO_ODR_OD14;
+		delay_ms(600);
+		//usart_send_string(USART3_num, "Hello World\r\n");
+		//delay_ms(600);
 	}
 }
