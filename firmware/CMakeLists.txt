@@ -53,6 +53,7 @@ set (PROJECT_SOURCES
 	Sources/syscalls.c
 	Sources/sysmem.c
 	Sources/pin.c
+	Sources/uart.c
 	Source/
 
 
